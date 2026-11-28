@@ -6,6 +6,10 @@ Aplicação web local para diagnóstico técnico preliminar de sinais de privaci
 
 ![Relatório demonstrativo](docs/imagens/relatorio-v02.png)
 
+## Apresentação do TCC em outro computador
+
+Siga o [NOTEBOOK.md](NOTEBOOK.md): `configurar-notebook.cmd` prepara o Windows e `apresentar.cmd` gera o link público temporário (ngrok ou Cloudflare).
+
 ## Recursos da versão 0.2
 
 - Interface com nota A–E, indicadores por assunto, cobertura, evidências e orientações de melhoria.

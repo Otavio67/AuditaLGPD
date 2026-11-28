@@ -10,6 +10,8 @@ def fold(text):
     return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if unicodedata.category(c) != "Mn")
 
 
+METHODOLOGY = "observaveis-2.0"
+
 # key, título, categoria, peso, orientação. A soma dos pesos é 100.
 RULES = [
     ("https", "Conexão HTTPS", "Segurança", 10, "Disponibilize a página em HTTPS com certificado válido e redirecione os acessos HTTP."),
@@ -30,8 +32,10 @@ PATTERNS = {
     "purposes": r"finalidade|para que utilizamos|como utilizamos|usamos seus dados|purpose",
     "data_types": r"dados (?:pessoais )?(?:coletados|que coletamos)|coletamos.{0,90}(?:nome|email|e-mail|telefone|endereco|ip)|information we collect",
     "sharing": r"compartilh|sharing|share.{0,50}(?:data|information)|nao.{0,30}vendemos",
-    "retention": r"retencao|armazenad[oa]s? por|periodo de (?:armazenamento|conservacao)|eliminacao.{0,70}dados|retention",
-    "rights": r"direitos (?:dos? |do titular|de voce)|direito.{0,70}(?:acesso|correcao|exclusao|portabilidade)|your rights",
+    "retention": r"retencao|armazenad[oa]s? por|periodo de (?:armazenamento|conservacao)|eliminacao.{0,70}dados|retention|"
+                 r"(?:por )?quanto tempo (?:mantemos|guardamos|armazenamos|conservamos)|(?:dados|informacoes).{0,60}conservad[oa]s",
+    "rights": r"direitos (?:dos? |do titular|de voce)|direito.{0,70}(?:acesso|correcao|exclusao|portabilidade)|your rights|"
+              r"direitos sobre (?:os )?(?:seus )?dados",
     "legal_basis": r"bas(?:e|es) lega(?:l|is)|legitimo interesse|execucao de contrato|obrigacao legal|legal bas(?:is|es)",
 }
 
@@ -60,7 +64,9 @@ def policy_topics(text, unavailable=Status.NOT_RUN):
         status = (Status.PRESENT if match else Status.ABSENT) if flat else unavailable
         excerpt = flat[max(0, match.start()-55):match.end()+135] if match else ""
         detail = ("Foram encontrados termos relacionados a este tema. O trecho precisa ser conferido no contexto." if match else
-                  "Não foram encontrados os termos previstos pela heurística neste texto. Outra redação pode gerar falso negativo.") if flat else "O texto da política não pôde ser avaliado; este item não entra no cálculo."
+                  "Não foram encontrados os termos previstos pela heurística neste texto. Outra redação pode gerar falso negativo.") if flat else (
+                  "Nenhuma política de privacidade foi localizada a partir da página; o tema não foi identificado." if unavailable == Status.ABSENT else
+                  "O texto da política não pôde ser avaliado; este item não entra no cálculo.")
         checks.append(Check(key, title, status, detail, [excerpt] if excerpt else []))
     return checks
 
@@ -154,7 +160,7 @@ def assessment(audit):
             "improvements": improvements,
             "potential": {"value": potential_value, "grade": grade_for(potential_value), "gain": potential_earned - earned},
             "identified": sum(i["status"] == Status.PRESENT for i in items), "manual": MANUAL_REVIEW,
-            "version": "observaveis-1.0"}
+            "version": METHODOLOGY}
 
 
 def grade_for(value):

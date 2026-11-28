@@ -1,7 +1,17 @@
 import unittest
 from auditalgpd.assessment import RULES, assessment, policy_topics, contextual_checks
 from auditalgpd.detectors import parse_html
+from auditalgpd.audit import Auditoria
 from auditalgpd.domain import AuditResult, Check, Status
+from auditalgpd.security import AuditError, Page
+
+
+class StaticPage:
+    def __init__(self, html):
+        self.html = html
+
+    def fetch(self, url, **kwargs):
+        return Page(url, self.html, url.startswith("https"))
 
 
 class AssessmentTests(unittest.TestCase):
@@ -17,6 +27,30 @@ class AssessmentTests(unittest.TestCase):
         result = assessment(AuditResult("https://example.org", checks=[]))
         self.assertIsNone(result["value"])
         self.assertEqual(result["grade"], "—")
+
+    def test_policy_page_itself_is_evaluated(self):
+        html = ('<html><head><title>Política de Privacidade</title></head><body><h1>Política de Privacidade</h1>'
+                '<p>A finalidade é prestar serviços. Coletamos nome e e-mail. Compartilhamos dados com parceiros. '
+                'Os dados são armazenados por 5 anos. Seus direitos do titular incluem acesso e exclusão. '
+                'O controlador é Exemplo Ltda, contato: dpo@example.org. Bases legais: execução de contrato.</p></body></html>')
+        result = Auditoria(StaticPage(html)).executar("https://example.org/politica-de-privacidade/")
+        checks = {c.key: c.status for c in result.checks}
+        self.assertEqual(checks["policy"], Status.PRESENT)
+        self.assertEqual(checks["policy_content"], Status.PRESENT)
+        self.assertTrue(all(checks[k] == Status.PRESENT for k in ["purposes", "data_types", "sharing", "retention", "rights", "controller", "legal_basis"]))
+        self.assertEqual(result.score["grade"], "A")
+
+    def test_blocked_browser_falls_back_to_simple_analysis(self):
+        class Blocked:
+            def fetch(self, *args, **kwargs):
+                raise AuditError("O site respondeu com HTTP 403 ao navegador automatizado.")
+        result = Auditoria(StaticPage("<html><body><p>oi</p></body></html>"), browser_fetcher=Blocked()).executar("https://example.org/", mode="browser")
+        checks = {c.key: c for c in result.checks}
+        self.assertEqual(result.mode, "static")
+        self.assertEqual(checks["selenium"].status, Status.ERROR)
+        self.assertIn("análise simples", checks["selenium"].detail)
+        self.assertNotIn("collection", checks)
+        self.assertNotEqual(result.score["grade"], "—")
 
     def test_errors_are_not_scored_as_absences_and_weights_total_100(self):
         checks = [Check(key, title, Status.PRESENT, "ok") for key, title, _, _, _ in RULES]
@@ -34,6 +68,16 @@ class AssessmentTests(unittest.TestCase):
         self.assertIn(checks["purposes"].evidence[0], text)
         self.assertEqual(checks["controller"].status, Status.PRESENT)
         self.assertTrue(all(c.status == Status.NOT_RUN for c in policy_topics("")))
+        self.assertTrue(all(c.status == Status.ABSENT for c in policy_topics("", unavailable=Status.ABSENT)))
+
+    def test_wordpress_policy_wording_for_retention_and_rights(self):
+        text = ("Por quanto tempo mantemos os seus dados: o comentário e os seus metadados são conservados indefinidamente. "
+                "Quais os seus direitos sobre seus dados: pode solicitar a remoção.")
+        checks = {c.key: c.status for c in policy_topics(text)}
+        self.assertEqual(checks["retention"], Status.PRESENT)
+        self.assertEqual(checks["rights"], Status.PRESENT)
+        footer = {c.key: c.status for c in policy_topics("Agência Exemplo © 2026 – Todos os direitos reservados.")}
+        self.assertEqual(footer["rights"], Status.ABSENT)
 
     def test_banner_absence_and_no_form_are_pending_not_legal_failures(self):
         self.assertTrue(all(c.status == Status.NOT_RUN for c in contextual_checks(parse_html("<p>Olá</p>"), browser=True)))
