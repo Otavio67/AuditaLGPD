@@ -2,11 +2,13 @@
 
 Faça isso **alguns dias antes**, no notebook que será usado, com internet.
 
+A versão da apresentação está na branch `melhorias-tcc`. Se ela for juntada à `main` (PR 1), mantenha a branch ou clone sem o `--branch`.
+
 ## Opção A: pedir para o Claude
 
 Abra o Claude Code no notebook e cole:
 
-> Clone https://github.com/Otavio67/AuditaLGPD.git, leia o NOTEBOOK.md e prepare este notebook para a minha apresentação do TCC. As chaves eu mesmo digito.
+> Clone a branch melhorias-tcc de https://github.com/Otavio67/AuditaLGPD.git, leia o NOTEBOOK.md e prepare este notebook para a minha apresentação do TCC. As chaves eu mesmo digito.
 
 ## Opção B: fazer manualmente
 
@@ -19,7 +21,7 @@ winget install --id Git.Git --exact
 2. Baixe o projeto:
 
 ```powershell
-git clone https://github.com/Otavio67/AuditaLGPD.git
+git clone --branch melhorias-tcc https://github.com/Otavio67/AuditaLGPD.git
 ```
 
 3. Abra a pasta `AuditaLGPD` e dê dois cliques em **`configurar-notebook.cmd`**. Ele instala Python, cloudflared e ngrok (pelo winget), cria o ambiente, instala as bibliotecas, roda os testes e pede os dados do ngrok. O Windows pode pedir permissão para instalar. No fim, ele lista o que ficou pendente. Pode rodar de novo quantas vezes quiser.
