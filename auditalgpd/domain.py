@@ -45,8 +45,9 @@ class AuditResult:
     mode: str = "static"
     browser: dict = field(default_factory=dict)
     ai: dict = field(default_factory=dict)
+    advice: dict = field(default_factory=dict)
     score: dict = field(default_factory=dict)
-    methodology: str = "observaveis-1.0"
+    methodology: str = "observaveis-2.0"
 
     def to_dict(self):
         return asdict(self)
